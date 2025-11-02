@@ -16,14 +16,16 @@ import {
   Chip,
   Tooltip,
   IconButton,
+  Box,
 } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { useNavigate } from "react-router-dom";
 
-// ✅ Importar los trámites mock desde archivo externo
 import tramitesMock from "../mocks/tramites";
+import { ESTADOS_TRAMITE, ETAPAS_TRAMITE } from "../constants/tramiteOptions";
 
 const Seguimiento = () => {
-  // Filtros
   const [rut, setRut] = useState("");
   const [nombre, setNombre] = useState("");
   const [estado, setEstado] = useState("");
@@ -31,6 +33,8 @@ const Seguimiento = () => {
   const [asignadoA, setAsignadoA] = useState("");
   const [fechaDesde, setFechaDesde] = useState("");
   const [fechaHasta, setFechaHasta] = useState("");
+
+  const navigate = useNavigate();
 
   const limpiarFiltros = () => {
     setRut("");
@@ -73,6 +77,26 @@ const Seguimiento = () => {
     });
   };
 
+  const tramitesFiltrados = filtrarTramites();
+
+  const obtenerDuplicados = () => {
+    const mapa = {};
+    tramitesFiltrados.forEach((t) => {
+      if (!mapa[t.rut]) mapa[t.rut] = [];
+      mapa[t.rut].push(t.id);
+    });
+    return Object.entries(mapa).reduce((acc, [rut, ids]) => {
+      if (ids.length > 1) {
+        ids.forEach((id) => {
+          acc[id] = ids.filter((otroId) => otroId !== id);
+        });
+      }
+      return acc;
+    }, {});
+  };
+
+  const duplicadosPorId = obtenerDuplicados();
+
   return (
     <Container maxWidth="xl" sx={{ mt: 4 }}>
       <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3 }}>
@@ -83,7 +107,6 @@ const Seguimiento = () => {
           Por defecto, los resultados se limitan a una semana…
         </Typography>
 
-        {/* Filtros */}
         <Grid container spacing={2} sx={{ mb: 2 }}>
           <Grid item xs={12} sm={6} md={3}>
             <TextField
@@ -109,9 +132,11 @@ const Seguimiento = () => {
               onChange={(e) => setEstado(e.target.value)}
               fullWidth
             >
-              <MenuItem value="">Cualquiera</MenuItem>
-              <MenuItem value="En curso">En curso</MenuItem>
-              <MenuItem value="Completado">Completado</MenuItem>
+              {ESTADOS_TRAMITE.map((opt) => (
+                <MenuItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </MenuItem>
+              ))}
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -122,10 +147,11 @@ const Seguimiento = () => {
               onChange={(e) => setEtapa(e.target.value)}
               fullWidth
             >
-              <MenuItem value="">Cualquiera</MenuItem>
-              <MenuItem value="Revisión">Revisión</MenuItem>
-              <MenuItem value="Firma">Firma</MenuItem>
-              <MenuItem value="Corrección">Corrección</MenuItem>
+              {ETAPAS_TRAMITE.map((opt) => (
+                <MenuItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </MenuItem>
+              ))}
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -168,56 +194,62 @@ const Seguimiento = () => {
           </Grid>
         </Grid>
 
-        {/* Tabla */}
         <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
           <Table>
             <TableHead sx={{ backgroundColor: "#f5f5f5" }}>
               <TableRow>
                 <TableCell>ID</TableCell>
-                <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>
-                  RUT
-                </TableCell>
+                <TableCell>RUT</TableCell>
                 <TableCell>Nombre</TableCell>
                 <TableCell>Estado</TableCell>
-                <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
-                  Etapa
-                </TableCell>
-                <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
-                  Asignado a
-                </TableCell>
-                <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
-                  Creación
-                </TableCell>
+                <TableCell>Etapa</TableCell>
+                <TableCell>Asignado a</TableCell>
+                <TableCell>Creación</TableCell>
                 <TableCell>Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtrarTramites().map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell>{t.id}</TableCell>
-                  <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>
-                    {t.rut}
-                  </TableCell>
-                  <TableCell>{t.nombre}</TableCell>
-                  <TableCell>{renderEstadoChip(t.estado)}</TableCell>
-                  <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
-                    {t.etapa}
-                  </TableCell>
-                  <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
-                    {t.asignadoA}
-                  </TableCell>
-                  <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
-                    {t.fechaCreacion}
-                  </TableCell>
-                  <TableCell>
-                    <Tooltip title="Ver detalle">
-                      <IconButton size="small">
-                        <VisibilityIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {tramitesFiltrados.map((t) => {
+                const duplicado = duplicadosPorId[t.id];
+                return (
+                  <TableRow
+                    key={t.id}
+                    sx={duplicado ? { backgroundColor: "#fff3cd" } : {}}
+                  >
+                    <TableCell>{t.id}</TableCell>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center" }}>
+                        {t.rut}
+                        {duplicado && (
+                          <Tooltip
+                            title={`Duplicado con ID ${duplicado.join(", ")}`}
+                          >
+                            <WarningAmberIcon
+                              sx={{ color: "#f57c00", ml: 1 }}
+                              fontSize="small"
+                            />
+                          </Tooltip>
+                        )}
+                      </Box>
+                    </TableCell>
+                    <TableCell>{t.nombre}</TableCell>
+                    <TableCell>{renderEstadoChip(t.estado)}</TableCell>
+                    <TableCell>{t.etapa}</TableCell>
+                    <TableCell>{t.asignadoA}</TableCell>
+                    <TableCell>{t.fechaCreacion}</TableCell>
+                    <TableCell>
+                      <Tooltip title="Ver detalle">
+                        <IconButton
+                          size="small"
+                          onClick={() => navigate(`/seguimiento/${t.id}`)}
+                        >
+                          <VisibilityIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </TableContainer>

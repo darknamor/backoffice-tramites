@@ -12,6 +12,7 @@ import Auditoria from "./pages/Auditoria";
 import API from "./pages/API";
 import Configuracion from "./pages/Configuracion";
 import Ayuda from "./pages/Ayuda";
+import Revision from "./pages/Revision"; // ⬅️ AÑADIR ESTA LÍNEA
 import { useAuth } from "./contexts/AuthContext";
 
 function App() {
@@ -37,6 +38,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/modelador" element={<Modelador />} />
           <Route path="/seguimiento" element={<Seguimiento />} />
+          <Route path="/seguimiento/:id" element={<Revision />} />{" "}
           <Route path="/gestion" element={<Gestion />} />
           <Route path="/auditoria" element={<Auditoria />} />
           <Route path="/api" element={<API />} />
